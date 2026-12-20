@@ -156,7 +156,7 @@ function renderStats() {
   $("#demoHint").hidden = firebaseReady;
 }
 function switchView(name) {
-  const viewNames = ["home", "practice", "exams", "history", "top", "community", "admin"];
+  const viewNames = ["home", "lessons", "practice", "exams", "history", "top", "community", "admin"];
   if (!viewNames.includes(name)) name = "home";
   if (name === "admin" && (!firebaseReady || !currentUser || !isAdmin)) {
     toast("Khu vực quản trị chỉ dành cho tài khoản có quyền Admin.", "error");
@@ -165,10 +165,10 @@ function switchView(name) {
   }
   $$(".view").forEach(v => v.classList.toggle("active", v.id === `view-${name}`));
   $$(".nav-item[data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === name));
-  const titles = { home: "Tổng quan", practice: "Luyện tập", exams: "Thi thử", history: "Lịch sử học", top: "TOP", community: "Cộng đồng", admin: "Quản trị câu hỏi" };
+  const titles = { home: "Tổng quan", lessons: "Bài học", practice: "Luyện tập", exams: "Thi thử", history: "Lịch sử học", top: "TOP", community: "Cộng đồng", admin: "Quản trị câu hỏi" };
   $("#pageTitle").textContent = titles[name];
   closeSidebar();
-  if (name === "history") renderHistory();
+  if (name === "lessons") initLessons();\n  if (name === "history") renderHistory();
   if (name === "exams") renderExams();
   if (name === "admin") renderAdminQuestions();
   if (name === "top") loadTop();
