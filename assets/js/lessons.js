@@ -25,10 +25,42 @@ const DATA = {
   {chapter:"Đọc hiểu văn bản",title:"Cách phân tích một bài thơ",summary:"Nhận diện chủ thể trữ tình, hình ảnh, mạch cảm xúc và biện pháp nghệ thuật.",body:[["Đọc và xác định","Xác định thể thơ, nhân vật trữ tình, đối tượng trữ tình và hoàn cảnh/mạch cảm xúc chính."],["Phân tích nội dung","Chọn hình ảnh, từ ngữ tiêu biểu; giải thích ý nghĩa trong ngữ cảnh và liên hệ với cảm xúc, tư tưởng của bài thơ."],["Phân tích nghệ thuật","Nhận xét tác dụng của nhịp, vần, giọng điệu, từ láy, ẩn dụ, so sánh… gắn trực tiếp với nội dung."]],remember:"Không chỉ gọi tên biện pháp tu từ; cần nêu tác dụng cụ thể đối với hình ảnh, cảm xúc hoặc thông điệp."}
  ]
 };
-let initialized=false, selected=-1;
-const $=s=>document.querySelector(s);
-function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;',"'":"&#39;"}[c]));}
-function filtered(){const grade=$("#lessonGrade").value, subject=$("#lessonSubject").value, q=$("#lessonSearch").value.trim().toLocaleLowerCase("vi");if(grade!=="11")return [];return (DATA[subject]||[]).filter(x=>!q||(x.title+" "+x.summary+" "+x.chapter).toLocaleLowerCase("vi").includes(q));}
-function showLesson(i){const rows=filtered(),item=rows[i];selected=i;if(!item)return;$("#lessonReader").innerHTML=`<div class="lesson-meta"><span class="lesson-tag">Lớp 11</span><span class="lesson-tag">${esc(BOOKS[$("#lessonBook").value])}</span><span class="lesson-tag">${esc(SUBJECTS.find(x=>x[0]===$("#lessonSubject").value)?.[1]||"")}</span></div><span class="eyebrow muted">${esc(item.chapter)}</span><h2>${esc(item.title)}</h2><p>${esc(item.summary)}</p>${item.body.map((b,j)=>`<h3>${j+1}. ${esc(b[0])}</h3><p>${esc(b[1])}</p>`).join("")}${item.formula?`<div class="lesson-equation">${esc(item.formula)}</div>`:""}<div class="lesson-callout"><strong>✦ GHI NHỚ</strong><p>${esc(item.remember)}</p></div><p class="subtle-text">Bài học được biên soạn tóm lược để hỗ trợ ôn tập; hãy đối chiếu SGK và hướng dẫn của giáo viên khi cần.</p>`;$("#lessonList").querySelectorAll(".lesson-item").forEach((b,j)=>b.classList.toggle("active",j===i));}
-function render(){const rows=filtered();selected=-1;$("#lessonList").innerHTML=rows.length?rows.map((x,i)=>`<div class="lesson-chapter">${i===0||rows[i-1].chapter!==x.chapter?esc(x.chapter):""}</div><button class="lesson-item" type="button" data-lesson-index="${i}">${esc(x.title)}<br><span class="subtle-text">${esc(x.summary)}</span></button>`).join(""):`<div class="lesson-empty">${$("#lessonGrade").value!=="11"?"Kho bài học lớp này đang được chuẩn bị.":"Chưa có bài phù hợp với bộ lọc. Nội dung môn này sẽ được bổ sung theo từng đợt."}</div>`;$("#lessonReader").innerHTML='<div class="empty-state"><div class="empty-illustration">📚</div><h3>Chọn một bài để bắt đầu</h3><p>Chọn bài trong mục lục để xem lý thuyết và phần ghi nhớ.</p></div>';}
-export function initLessons(){if(initialized)return;initialized=true;$("#lessonSubject").innerHTML=SUBJECTS.map(s=>`<option value="${s[0]}">${s[1]}</option>`).join("");$("#lessonSubject").value="hoa-hoc";["lessonGrade","lessonBook","lessonSubject"].forEach(id=>$("#"+id).addEventListener("change",render));$("#lessonSearch").addEventListener("input",render);$("#lessonList").addEventListener("click",e=>{const b=e.target.closest("[data-lesson-index]");if(b)showLesson(Number(b.dataset.lessonIndex));});render();}
+let initialized = false;
+const $ = selector => document.querySelector(selector);
+function esc(value = "") { return String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char])); }
+function getFilteredLessons() {
+  const grade=$("#lessonGrade").value, subject=$("#lessonSubject").value, keyword=$("#lessonSearch").value.trim().toLocaleLowerCase("vi");
+  if (grade !== "11") return [];
+  return (DATA[subject] || []).filter(item => !keyword || (item.title+" "+item.summary+" "+item.chapter).toLocaleLowerCase("vi").includes(keyword));
+}
+function renderLessonList() {
+  const rows=getFilteredLessons(), list=$("#lessonList");
+  if (!rows.length) {
+    list.innerHTML=$("#lessonGrade").value!=="11" ? '<div class="lesson-empty">Kho bài học lớp này đang được chuẩn bị.</div>' : '<div class="lesson-empty">Chưa có bài phù hợp với bộ lọc. Nội dung môn này sẽ được bổ sung theo từng đợt.</div>';
+    $("#lessonReader").innerHTML='<div class="empty-state"><div class="empty-illustration">📚</div><h3>Chọn một bài để bắt đầu</h3><p>Chọn bài trong mục lục để xem lý thuyết và phần ghi nhớ.</p></div>'; return;
+  }
+  list.innerHTML=rows.map((item,index)=>{
+    const chapter=(index===0||rows[index-1].chapter!==item.chapter)?'<div class="lesson-chapter">'+esc(item.chapter)+'</div>':"";
+    return chapter+'<button class="lesson-item" type="button" data-lesson-index="'+index+'">'+esc(item.title)+'<br><span class="subtle-text">'+esc(item.summary)+'</span></button>';
+  }).join("");
+  $("#lessonReader").innerHTML='<div class="empty-state"><div class="empty-illustration">📚</div><h3>Chọn một bài để bắt đầu</h3><p>Chọn bài trong mục lục để xem lý thuyết và phần ghi nhớ.</p></div>';
+}
+function showLesson(index) {
+  const item=getFilteredLessons()[index]; if(!item)return;
+  const subject=SUBJECTS.find(entry=>entry[0]===$("#lessonSubject").value);
+  const sections=item.body.map((section,i)=>'<h3>'+(i+1)+'. '+esc(section[0])+'</h3><p>'+esc(section[1])+'</p>').join("");
+  const formula=item.formula?'<div class="lesson-equation">'+esc(item.formula)+'</div>':"";
+  $("#lessonReader").innerHTML='<div class="lesson-meta"><span class="lesson-tag">Lớp 11</span><span class="lesson-tag">'+esc(BOOKS[$("#lessonBook").value])+'</span><span class="lesson-tag">'+esc(subject?subject[1]:"")+'</span></div><span class="eyebrow muted">'+esc(item.chapter)+'</span><h2>'+esc(item.title)+'</h2><p>'+esc(item.summary)+'</p>'+sections+formula+'<div class="lesson-callout"><strong>✦ GHI NHỚ</strong><p>'+esc(item.remember)+'</p></div><p class="subtle-text">Bài học được biên soạn tóm lược để hỗ trợ ôn tập; hãy đối chiếu SGK và hướng dẫn của giáo viên khi cần.</p>';
+  $("#lessonList").querySelectorAll(".lesson-item").forEach((button,i)=>button.classList.toggle("active",i===index));
+}
+export function initLessons() {
+  if(initialized)return;
+  const subjectSelect=$("#lessonSubject"), list=$("#lessonList"); if(!subjectSelect||!list)return;
+  initialized=true;
+  subjectSelect.innerHTML=SUBJECTS.map(subject=>'<option value="'+esc(subject[0])+'">'+esc(subject[1])+'</option>').join("");
+  subjectSelect.value="hoa-hoc";
+  ["lessonGrade","lessonBook","lessonSubject"].forEach(id=>$("#"+id).addEventListener("change",renderLessonList));
+  $("#lessonSearch").addEventListener("input",renderLessonList);
+  list.addEventListener("click",event=>{const button=event.target.closest("[data-lesson-index]");if(button)showLesson(Number(button.dataset.lessonIndex));});
+  renderLessonList();
+}
