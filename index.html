@@ -9,10 +9,33 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/styles.css?v=7">
-  <script type="module" src="assets/js/app.js?v=10"></script>
+  <link rel="stylesheet" href="assets/css/styles.css?v=8">
+  <script type="module" src="assets/js/app.js?v=11"></script>
 </head>
 <body>
+  <div class="welcome-intro" id="welcomeIntro" role="status" aria-live="polite" aria-label="OnTap đang khởi động">
+    <div class="welcome-glow welcome-glow-one"></div><div class="welcome-glow welcome-glow-two"></div>
+    <div class="welcome-content">
+      <div class="welcome-word" aria-label="Chào mừng!"><span aria-hidden="true"><b style="--i:0">C</b><b style="--i:1">H</b><b style="--i:2">À</b><b style="--i:3">O</b><b style="--i:4">&nbsp;</b><b style="--i:5">M</b><b style="--i:6">Ừ</b><b style="--i:7">N</b><b style="--i:8">G</b><b style="--i:9">!</b></span></div>
+      <p class="welcome-line">Đây là website học tập, ôn tập giúp bạn có thêm kiến thức để đi thi.</p>
+      <p class="welcome-wish">Chúc bạn một ngày tốt lành.</p>
+      <div class="welcome-loader" aria-hidden="true"><div class="ld-dual"></div><span>Đang chuẩn bị không gian học tập...</span></div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const dismiss = () => {
+        const intro = document.getElementById("welcomeIntro");
+        if (!intro) return;
+        intro.classList.add("welcome-intro-out");
+        window.setTimeout(() => intro.remove(), 650);
+      };
+      window.setTimeout(dismiss, 8200);
+      window.addEventListener("keydown", event => {
+        if (event.key === "Escape") dismiss();
+      }, { once: true });
+    })();
+  </script>
   <div class="app-shell">
     <aside class="sidebar" id="sidebar">
       <a class="brand" href="#home" aria-label="OnTap trang chủ">
