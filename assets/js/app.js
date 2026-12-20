@@ -264,7 +264,7 @@ async function answerPractice(answer) {
   if (!activePractice || activePractice.locked) return;
   activePractice.locked = true;
   const q = activePractice.pool[activePractice.index];
-  const answerButtons = $(".answer-option", $("#practiceStage"));
+  const answerButtons = Array.from($("#practiceStage").querySelectorAll(".answer-option"));
   answerButtons.forEach(button => { button.disabled = true; });
   $("#practiceFeedback").innerHTML = '<div class="feedback-box">Đang kiểm tra đáp án...</div>';
   try {
