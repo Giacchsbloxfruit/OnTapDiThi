@@ -1,3 +1,5 @@
+import { initLessons } from "./lessons.js";
+
 import {
   firebaseReady, authService, database, functionsService, firebaseSdk,
   localDemoQuestions, localDemoExams
