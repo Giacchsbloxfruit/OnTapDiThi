@@ -170,7 +170,8 @@ function switchView(name) {
   const titles = { home: "Tổng quan", lessons: "Bài học", practice: "Luyện tập", exams: "Thi thử", history: "Lịch sử học", top: "TOP", community: "Cộng đồng", admin: "Quản trị câu hỏi" };
   $("#pageTitle").textContent = titles[name];
   closeSidebar();
-  if (name === "lessons") initLessons();\n  if (name === "history") renderHistory();
+  if (name === "lessons") initLessons();
+  if (name === "history") renderHistory();
   if (name === "exams") renderExams();
   if (name === "admin") renderAdminQuestions();
   if (name === "top") loadTop();
