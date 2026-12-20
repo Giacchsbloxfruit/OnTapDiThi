@@ -22,6 +22,7 @@
       <div class="side-section-label">KHÔNG GIAN HỌC TẬP</div>
       <nav class="main-nav" aria-label="Điều hướng chính">
         <button class="nav-item active" data-view="home"><span class="nav-icon">⌂</span><span>Tổng quan</span></button>
+        <button class="nav-item" data-view="lessons"><span class="nav-icon">▣</span><span>Bài học</span></button>
         <button class="nav-item" data-view="practice"><span class="nav-icon">✎</span><span>Luyện tập</span></button>
         <button class="nav-item" data-view="exams"><span class="nav-icon">▤</span><span>Thi thử</span></button>
         <button class="nav-item" data-view="history"><span class="nav-icon">◷</span><span>Lịch sử học</span></button>
@@ -79,6 +80,20 @@
             <article class="stat-card"><div class="stat-top"><span>Bài thi đã nộp</span><span class="stat-icon violet">▤</span></div><strong id="statExams">0</strong><small>Đề thi hoàn thành</small></article>
           </div>
           <div class="demo-hint" id="demoHint"><span>ⓘ</span><div><strong>Đang xem bản demo</strong><p>Dữ liệu hiện được lưu trên trình duyệt này. Kết nối Firebase để đồng bộ câu hỏi và tài khoản trên nhiều thiết bị.</p></div><button class="text-button" id="setupHintButton">Cách kết nối</button></div>
+        </section>
+
+        <section class="view" id="view-lessons">
+          <div class="page-intro"><span class="eyebrow muted">LEARN • UNDERSTAND • REMEMBER</span><h1>Kho <span class="gradient-text">bài học.</span></h1><p>Chọn lớp, bộ sách và môn học để xem nội dung theo chương trình. Nội dung được biên soạn, tóm tắt và giải thích bằng lời riêng.</p></div>
+          <div class="panel lesson-filters">
+            <div><label class="field-label" for="lessonGrade">Lớp</label><select class="field" id="lessonGrade"><option value="11" selected>Lớp 11</option><option value="10">Lớp 10</option><option value="12">Lớp 12</option></select></div>
+            <div><label class="field-label" for="lessonBook">Bộ sách</label><select class="field" id="lessonBook"><option value="kntt">Kết nối tri thức</option><option value="cd">Cánh Diều</option><option value="ctst">Chân trời sáng tạo</option></select></div>
+            <div><label class="field-label" for="lessonSubject">Môn học</label><select class="field" id="lessonSubject"></select></div>
+            <div><label class="field-label" for="lessonSearch">Tìm bài học</label><input class="field" id="lessonSearch" placeholder="Nhập tên bài hoặc từ khóa..."></div>
+          </div>
+          <div class="lesson-layout">
+            <aside class="panel lesson-sidebar"><div class="panel-title"><div><span class="eyebrow muted">MỤC LỤC</span><h2>Chương & bài</h2></div></div><div id="lessonList" class="lesson-list"></div></aside>
+            <article class="panel lesson-reader" id="lessonReader"><div class="empty-state"><div class="empty-illustration">📚</div><h3>Chọn một bài để bắt đầu</h3><p>Lý thuyết, công thức, ví dụ và phần ghi nhớ sẽ hiển thị tại đây.</p></div></article>
+          </div>
         </section>
 
         <section class="view" id="view-practice">
