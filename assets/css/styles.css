@@ -188,3 +188,6 @@ body[data-device-mode="computer"] .mobile-menu { display:none; }
 .welcome-glow{position:absolute;width:min(52vw,560px);aspect-ratio:1;border-radius:50%;filter:blur(95px);opacity:.18;pointer-events:none}
 .welcome-glow-one{top:-38%;left:-12%;background:#5278ee}.welcome-glow-two{right:-18%;bottom:-48%;background:#61d2e9}
 @media(prefers-reduced-motion:reduce){.welcome-word b,.welcome-line,.welcome-wish,.ld-dual::before,.ld-dual::after{animation:none!important}.welcome-intro{transition:none}}
+
+/* The welcome animation is decorative and must never block page controls. */
+.welcome-intro{pointer-events:none}
