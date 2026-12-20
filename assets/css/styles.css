@@ -191,3 +191,17 @@ body[data-device-mode="computer"] .mobile-menu { display:none; }
 
 /* The welcome animation is decorative and must never block page controls. */
 .welcome-intro{pointer-events:none}
+
+/* Practice answer controls: clearer and slightly larger, preserving the existing theme. */
+.answer-option{padding:15px 16px;font-size:13px;font-weight:650;line-height:1.6;gap:13px;min-height:54px}
+.answer-letter{flex-basis:27px;height:27px;font-size:12px}
+.tf-statements{display:grid;gap:11px}
+.tf-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;padding:14px 15px;border:1px solid #293754;background:#111b30;border-radius:12px}
+.tf-statement{font-size:13px;line-height:1.65;font-weight:600;color:#dce6fa}
+.tf-actions{display:flex;gap:7px}
+.tf-choice{width:38px;height:38px;border-radius:10px;border:1px solid #3b4b6c;background:#1a2943;color:#dce6fa;font-weight:800;font-size:14px;cursor:pointer;transition:.18s}
+.tf-choice:hover:not(:disabled),.tf-choice.selected{border-color:#829aff;background:rgba(111,143,255,.18);color:#fff}
+.tf-choice.correct{border-color:rgba(65,216,164,.75);background:rgba(54,195,150,.16);color:#7ce5bb}
+.tf-choice.wrong{border-color:rgba(255,117,139,.7);background:rgba(255,117,139,.14);color:#ff9bab}
+.tf-choice:disabled{cursor:default}
+@media(max-width:560px){.tf-row{grid-template-columns:1fr}.tf-actions{justify-content:flex-end}}
