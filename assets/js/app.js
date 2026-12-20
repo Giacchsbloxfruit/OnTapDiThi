@@ -269,15 +269,18 @@ async function answerPractice(answer) {
   $("#practiceFeedback").innerHTML = '<div class="feedback-box">Đang kiểm tra đáp án...</div>';
   try {
     let key;
-    if (firebaseReady) {
-      if (q.correctAnswer) {
-        key = { correctAnswer: q.correctAnswer, explanation: q.explanation || "" };
-      } else {
-        if (!functionsService) throw new Error("Chức năng chấm câu hỏi chưa được cấu hình.");
-        const callable = firebaseSdk.httpsCallable(functionsService, "checkPracticeAnswer");
-        const response = await callable({ questionId: q.id, answer });
-        key = response.data || {};
-      }
+    if (q.correctAnswer) {
+      key = { correctAnswer: q.correctAnswer, explanation: q.explanation || "" };
+    } else if (firebaseReady && isAdmin) {
+      // Admins are allowed to read questionKeys directly. This avoids relying
+      // on a possibly missing/not-deployed callable function for practice grading.
+      const keySnapshot = await firebaseSdk.get(firebaseSdk.ref(database, `questionKeys/${q.id}`));
+      key = keySnapshot.exists() ? keySnapshot.val() : {};
+    } else if (firebaseReady) {
+      if (!functionsService) throw new Error("Chức năng chấm câu hỏi chưa được cấu hình.");
+      const callable = firebaseSdk.httpsCallable(functionsService, "checkPracticeAnswer");
+      const response = await callable({ questionId: q.id, answer });
+      key = response.data || {};
     } else {
       key = { correctAnswer: q.correctAnswer, explanation: q.explanation || "" };
     }
