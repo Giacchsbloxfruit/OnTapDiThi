@@ -237,7 +237,8 @@ function startPractice() {
   const subject = $("#practiceSubject").value;
   const topic = $("#practiceTopic").value;
   const countValue = $("#practiceCount").value;
-  let pool = questions.filter(q => (subject === "all" || q.subject === subject) && (topic === "all" || q.topic === topic));
+  const questionType = $("#practiceQuestionType")?.value || "mcq";
+  let pool = questions.filter(q => (subject === "all" || q.subject === subject) && (topic === "all" || q.topic === topic) && (q.type || "mcq") === questionType);
   if (!pool.length) { toast("Chưa có câu hỏi phù hợp. Hãy thêm câu hỏi vào kho.", "error"); return; }
   pool = shuffle(pool);
   if (countValue !== "all") pool = pool.slice(0, Number(countValue));
@@ -249,15 +250,29 @@ function renderPracticeQuestion() {
   const state = activePractice;
   if (state.index >= state.pool.length) { finishPractice(); return; }
   const q = state.pool[state.index];
+  const isTrueFalse = q.type === "true_false";
   const options = Object.entries(q.options || {});
+  const answerHtml = isTrueFalse
+    ? `<div class="tf-statements">${(q.statements || []).map((item, i) => `<div class="tf-row"><div class="tf-statement"><b>${i + 1}.</b> ${escapeHtml(item.text)}</div><div class="tf-actions"><button type="button" class="tf-choice" data-statement="${i + 1}" data-value="true" aria-label="Đúng">Đ</button><button type="button" class="tf-choice" data-statement="${i + 1}" data-value="false" aria-label="Sai">S</button></div></div>`).join("")}</div>`
+    : `<div class="answer-options">${options.map(([letter, text]) => `<button class="answer-option" data-answer="${escapeHtml(letter)}"><span class="answer-letter">${escapeHtml(letter)}</span><span>${escapeHtml(text)}</span></button>`).join("")}</div>`;
   $("#practiceStage").innerHTML = `
     <div class="question-head"><span class="eyebrow muted">${escapeHtml(q.topic || "ÔN TẬP")}</span><span class="question-count">Câu ${state.index + 1} / ${state.pool.length}</span></div>
     <div class="question-progress"><span style="width:${(state.index / state.pool.length) * 100}%"></span></div>
     <h2 class="question-text">${escapeHtml(q.question)}</h2>
-    <div class="answer-options">${options.map(([letter, text]) => `<button class="answer-option" data-answer="${escapeHtml(letter)}"><span class="answer-letter">${escapeHtml(letter)}</span><span>${escapeHtml(text)}</span></button>`).join("")}</div>
+    ${answerHtml}
     <div id="practiceFeedback"></div>
     <div class="question-footer"><span class="subtle-text">Đã trả lời đúng: ${state.correct}</span><button class="btn btn-primary" id="nextPractice" disabled>${state.index === state.pool.length - 1 ? "Hoàn thành" : "Câu tiếp theo"} →</button></div>`;
-  $$(".answer-option", $("#practiceStage")).forEach(button => button.addEventListener("click", () => answerPractice(button.dataset.answer)));
+  if (isTrueFalse) {
+    $(".tf-choice", $("#practiceStage")).forEach(button => button.addEventListener("click", () => {
+      if (state.locked) return;
+      const row = button.closest(".tf-row");
+      row.querySelectorAll(".tf-choice").forEach(choice => choice.classList.toggle("selected", choice === button));
+      const chosen = Object.fromEntries($(".tf-row", $("#practiceStage")).filter(r => r.querySelector(".tf-choice.selected")).map(r => [r.querySelector(".tf-choice.selected").dataset.statement, r.querySelector(".tf-choice.selected").dataset.value === "true"]));
+      if (Object.keys(chosen).length === q.statements.length) answerPractice(chosen);
+    }));
+  } else {
+    $(".answer-option", $("#practiceStage")).forEach(button => button.addEventListener("click", () => answerPractice(button.dataset.answer)));
+  }
   $("#nextPractice").addEventListener("click", () => { state.index++; state.locked = false; renderPracticeQuestion(); });
 }
 async function answerPractice(answer) {
@@ -284,18 +299,34 @@ async function answerPractice(answer) {
     } else {
       key = { correctAnswer: q.correctAnswer, explanation: q.explanation || "" };
     }
-    if (!["A", "B", "C", "D"].includes(key.correctAnswer)) {
-      throw new Error("Câu hỏi này chưa có đáp án hợp lệ. Hãy báo Admin kiểm tra lại.");
-    }
     if (!activePractice) return;
-    activePractice.answered++;
-    const correct = answer === key.correctAnswer;
-    if (correct) activePractice.correct++;
-    answerButtons.forEach(button => {
-      if (button.dataset.answer === key.correctAnswer) button.classList.add("correct");
-      else if (button.dataset.answer === answer) button.classList.add("wrong");
-    });
-    $("#practiceFeedback").innerHTML = `<div class="feedback-box ${correct ? "good" : "bad"}"><strong>${correct ? "✓ Chính xác!" : "✕ Chưa chính xác"} · Đáp án ${escapeHtml(key.correctAnswer)}</strong><p>${escapeHtml(key.explanation || "Chưa có lời giải thích cho câu hỏi này.")}</p></div>`;
+    const isTrueFalse = q.type === "true_false";
+    if (isTrueFalse) {
+      if (!key.correctAnswer || typeof key.correctAnswer !== "object" || typeof answer !== "object") throw new Error("Câu đúng/sai chưa có đáp án hợp lệ.");
+      const correct = Object.keys(key.correctAnswer).every(k => answer[k] === key.correctAnswer[k]);
+      activePractice.answered++;
+      if (correct) activePractice.correct++;
+      $(".tf-row", $("#practiceStage")).forEach(row => {
+        const k = row.querySelector(".tf-choice").dataset.statement;
+        row.querySelectorAll(".tf-choice").forEach(btn => {
+          btn.disabled = true;
+          if ((btn.dataset.value === "true") === key.correctAnswer[k]) btn.classList.add("correct");
+          if (btn.classList.contains("selected") && (btn.dataset.value === "true") !== key.correctAnswer[k]) btn.classList.add("wrong");
+        });
+      });
+      const answerText = Object.entries(key.correctAnswer).map(([k,v]) => `${k}:${v ? "Đ" : "S"}`).join(" · ");
+      $("#practiceFeedback").innerHTML = `<div class="feedback-box ${correct ? "good" : "bad"}"><strong>${correct ? "✓ Chính xác!" : "✕ Chưa chính xác"} · Đáp án ${answerText}</strong><p>${escapeHtml(key.explanation || q.explanation || "Chưa có lời giải thích cho câu hỏi này.")}</p></div>`;
+    } else {
+      if (!["A", "B", "C", "D"].includes(key.correctAnswer)) throw new Error("Câu hỏi này chưa có đáp án hợp lệ. Hãy báo Admin kiểm tra lại.");
+      activePractice.answered++;
+      const correct = answer === key.correctAnswer;
+      if (correct) activePractice.correct++;
+      answerButtons.forEach(button => {
+        if (button.dataset.answer === key.correctAnswer) button.classList.add("correct");
+        else if (button.dataset.answer === answer) button.classList.add("wrong");
+      });
+      $("#practiceFeedback").innerHTML = `<div class="feedback-box ${correct ? "good" : "bad"}"><strong>${correct ? "✓ Chính xác!" : "✕ Chưa chính xác"} · Đáp án ${escapeHtml(key.correctAnswer)}</strong><p>${escapeHtml(key.explanation || "Chưa có lời giải thích cho câu hỏi này.")}</p></div>`;
+    }
     $("#nextPractice").disabled = false;
   } catch (error) {
     console.error("Practice grading failed:", error);
@@ -559,15 +590,32 @@ async function makeExam(event) {
   } catch (error) { toast(error.message || "Không thể tạo đề thi.", "error"); }
 }
 
-function normalizeQuestion(raw, index) {
+function normalizeQuestion(raw, index, selectedType = "mcq") {
   const question = String(raw.question || raw.text || "").trim();
+  const type = String(raw.type || selectedType || "mcq").toLowerCase().replace(/[- ]/g, "_");
+  const common = { id: uid("import"), subject: raw.subject || "cong-nghe", subjectName: raw.subjectName || "Công nghệ", grade: Number(raw.grade || 11), topic: raw.topic || "Chưa phân chủ đề", type, question, explanation: String(raw.explanation || "") };
+  if (!question) throw new Error(`Câu ${index + 1}: thiếu nội dung câu hỏi.`);
+  if (type === "true_false" || type === "truefalse" || type === "tf") {
+    const statements = Array.isArray(raw.statements) ? raw.statements : [];
+    const sourceKey = raw.correctAnswer || raw.answers || {};
+    if (statements.length < 2) throw new Error(`Câu ${index + 1}: dạng đúng/sai cần ít nhất 2 ý trong statements.`);
+    const normalized = statements.map((item, i) => {
+      const text = String(typeof item === "string" ? item : item.text || "").trim();
+      const rawAnswer = typeof item === "object" && item.answer !== undefined ? item.answer : (sourceKey[i] ?? sourceKey[String(i + 1)]);
+      const answer = rawAnswer === true || String(rawAnswer).toLowerCase() === "true" || String(rawAnswer).toUpperCase() === "Đ";
+      if (!text || rawAnswer === undefined || ![true, false, "true", "false", "Đ", "S", "đ", "s"].includes(rawAnswer)) throw new Error(`Câu ${index + 1}, ý ${i + 1}: cần nội dung và đáp án Đ/S.`);
+      return { text, answer };
+    });
+    return { ...common, type: "true_false", statements: normalized, correctAnswer: Object.fromEntries(normalized.map((item, i) => [String(i + 1), item.answer])) };
+  }
+  if (type !== "mcq") throw new Error(`Câu ${index + 1}: dạng câu hỏi không được hỗ trợ (${type}).`);
   const options = raw.options || raw.choices || {};
   const normalizedOptions = Array.isArray(options)
     ? Object.fromEntries(options.slice(0, 4).map((text, i) => [letters[i], String(text)]))
     : Object.fromEntries(letters.filter(letter => options[letter] != null && String(options[letter]).trim()).map(letter => [letter, String(options[letter]).trim()]));
   const correctAnswer = String(raw.correctAnswer || raw.answer || "").trim().toUpperCase();
-  if (!question || Object.keys(normalizedOptions).length < 2 || !normalizedOptions[correctAnswer]) throw new Error(`Câu ${index + 1}: thiếu nội dung, đáp án lựa chọn hoặc đáp án đúng hợp lệ.`);
-  return { id: uid("import"), subject: raw.subject || "cong-nghe", subjectName: raw.subjectName || "Công nghệ", grade: Number(raw.grade || 11), topic: raw.topic || "Chưa phân chủ đề", type: raw.type || "mcq", question, options: normalizedOptions, correctAnswer, explanation: String(raw.explanation || "") };
+  if (Object.keys(normalizedOptions).length < 2 || !normalizedOptions[correctAnswer]) throw new Error(`Câu ${index + 1}: thiếu lựa chọn hoặc đáp án A/B/C/D hợp lệ.`);
+  return { ...common, type: "mcq", options: normalizedOptions, correctAnswer };
 }
 async function previewImportFile(file) {
   importFileContent = await file.text();
@@ -578,9 +626,11 @@ async function previewImportFile(file) {
     const parsed = JSON.parse(importFileContent);
     const list = Array.isArray(parsed) ? parsed : parsed.questions;
     if (!Array.isArray(list) || !list.length) throw new Error("File cần chứa một mảng câu hỏi hoặc thuộc tính questions.");
-    const normalized = list.map(normalizeQuestion);
+    const selectedType = $("#importQuestionType")?.value || "mcq";
+    const normalized = list.map((item, index) => normalizeQuestion(item, index, selectedType));
+    if (normalized.some(q => q.type !== selectedType)) throw new Error("File có lẫn hai dạng câu hỏi. Hãy tách thành file trắc nghiệm và file đúng/sai riêng.");
     pendingImportQuestions = normalized;
-    $("#importPreview").innerHTML = `<strong>${escapeHtml(file.name)}</strong><span>${normalized.length} câu hợp lệ · Chưa nhập lên Firebase</span><ol>${normalized.slice(0,5).map(q=>`<li>${escapeHtml(q.question)}</li>`).join("")}</ol>${normalized.length>5?`<small>Hiển thị 5/${normalized.length} câu đầu tiên.</small>`:""}`;
+    $("#importPreview").innerHTML = `<strong>${escapeHtml(file.name)}</strong><span>${normalized.length} câu ${selectedType === "mcq" ? "trắc nghiệm" : "đúng/sai"} hợp lệ · Chưa nhập lên Firebase</span><ol>${normalized.slice(0,5).map(q=>`<li>${escapeHtml(q.question)}</li>`).join("")}</ol>${normalized.length>5?`<small>Hiển thị 5/${normalized.length} câu đầu tiên.</small>`:""}`;
     $("#importPreview").hidden = false;
     $("#runImport").disabled = false;
     status.textContent = "Đã kiểm tra cấu trúc file. Hãy xem trước rồi mới nhấn Nhập câu hỏi.";
@@ -669,7 +719,10 @@ function downloadFile(name, content, type) {
   const a = document.createElement("a"); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
 }
 function downloadTemplate() {
-  const sample = { questions: [{ subject: "cong-nghe", subjectName: "Công nghệ", grade: 11, topic: "Vật liệu cơ khí", type: "mcq", question: "Nội dung câu hỏi?", options: { A: "Đáp án A", B: "Đáp án B", C: "Đáp án C", D: "Đáp án D" }, correctAnswer: "A", explanation: "Giải thích đáp án." }] };
+  const sample = { questions: [
+    { subject: "cong-nghe", subjectName: "Công nghệ", grade: 11, topic: "Vật liệu cơ khí", type: "mcq", question: "Nội dung câu hỏi trắc nghiệm?", options: { A: "Đáp án A", B: "Đáp án B", C: "Đáp án C", D: "Đáp án D" }, correctAnswer: "A", explanation: "Giải thích đáp án." },
+    { subject: "cong-nghe", subjectName: "Công nghệ", grade: 11, topic: "Vật liệu cơ khí", type: "true_false", question: "Các phát biểu sau đúng hay sai?", statements: [{ text: "Gang có hàm lượng carbon cao hơn thép.", answer: true }, { text: "Đồng thanh là hợp kim đen.", answer: false }, { text: "Thép có thể dùng trong chế tạo máy.", answer: true }, { text: "Nhựa nhiệt rắn có thể nóng chảy lại nhiều lần.", answer: false }], explanation: "Đánh dấu Đ hoặc S cho từng phát biểu." }
+  ] };
   downloadFile("ontap-import-template.json", JSON.stringify(sample, null, 2), "application/json");
 }
 
