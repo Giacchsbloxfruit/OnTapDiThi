@@ -253,20 +253,47 @@ function renderPracticeQuestion() {
   $$(".answer-option", $("#practiceStage")).forEach(button => button.addEventListener("click", () => answerPractice(button.dataset.answer)));
   $("#nextPractice").addEventListener("click", () => { state.index++; state.locked = false; renderPracticeQuestion(); });
 }
-function answerPractice(answer) {
+async function answerPractice(answer) {
   if (!activePractice || activePractice.locked) return;
   activePractice.locked = true;
-  activePractice.answered++;
   const q = activePractice.pool[activePractice.index];
-  const correct = answer === q.correctAnswer;
-  if (correct) activePractice.correct++;
-  $$(".answer-option", $("#practiceStage")).forEach(button => {
-    button.disabled = true;
-    if (button.dataset.answer === q.correctAnswer) button.classList.add("correct");
-    else if (button.dataset.answer === answer) button.classList.add("wrong");
-  });
-  $("#practiceFeedback").innerHTML = `<div class="feedback-box ${correct ? "good" : "bad"}"><strong>${correct ? "✓ Chính xác!" : "✕ Chưa chính xác"} · Đáp án ${escapeHtml(q.correctAnswer)}</strong><p>${escapeHtml(q.explanation || "Chưa có lời giải thích cho câu hỏi này.")}</p></div>`;
-  $("#nextPractice").disabled = false;
+  const answerButtons = $(".answer-option", $("#practiceStage"));
+  answerButtons.forEach(button => { button.disabled = true; });
+  $("#practiceFeedback").innerHTML = '<div class="feedback-box">Đang kiểm tra đáp án...</div>';
+  try {
+    let key;
+    if (firebaseReady) {
+      if (q.correctAnswer) {
+        key = { correctAnswer: q.correctAnswer, explanation: q.explanation || "" };
+      } else {
+        if (!functionsService) throw new Error("Chức năng chấm câu hỏi chưa được cấu hình.");
+        const callable = firebaseSdk.httpsCallable(functionsService, "checkPracticeAnswer");
+        const response = await callable({ questionId: q.id, answer });
+        key = response.data || {};
+      }
+    } else {
+      key = { correctAnswer: q.correctAnswer, explanation: q.explanation || "" };
+    }
+    if (!["A", "B", "C", "D"].includes(key.correctAnswer)) {
+      throw new Error("Câu hỏi này chưa có đáp án hợp lệ. Hãy báo Admin kiểm tra lại.");
+    }
+    if (!activePractice) return;
+    activePractice.answered++;
+    const correct = answer === key.correctAnswer;
+    if (correct) activePractice.correct++;
+    answerButtons.forEach(button => {
+      if (button.dataset.answer === key.correctAnswer) button.classList.add("correct");
+      else if (button.dataset.answer === answer) button.classList.add("wrong");
+    });
+    $("#practiceFeedback").innerHTML = `<div class="feedback-box ${correct ? "good" : "bad"}"><strong>${correct ? "✓ Chính xác!" : "✕ Chưa chính xác"} · Đáp án ${escapeHtml(key.correctAnswer)}</strong><p>${escapeHtml(key.explanation || "Chưa có lời giải thích cho câu hỏi này.")}</p></div>`;
+    $("#nextPractice").disabled = false;
+  } catch (error) {
+    console.error("Practice grading failed:", error);
+    activePractice.locked = false;
+    answerButtons.forEach(button => { button.disabled = false; });
+    $("#practiceFeedback").innerHTML = "";
+    toast(error.message || "Không thể kiểm tra đáp án. Hãy thử lại.", "error");
+  }
 }
 async function finishPractice() {
   const state = activePractice;

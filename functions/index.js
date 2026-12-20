@@ -123,12 +123,19 @@ exports.recordLearningActivity = onCall({ region: "asia-southeast1", enforceAppC
   const scorePercent = Math.max(0, Math.min(100, Number(request.data?.scorePercent) || 0));
   if (!total || correct > total) throw new HttpsError("invalid-argument", "Kết quả học tập không hợp lệ.");
   const profileRef = db.ref(`users/${uid}/profile`);
-  const today = new Date().toISOString().slice(0, 10);
+  // Use Vietnam calendar dates so streaks roll over at local midnight.
+  const vietnamDate = (date) => new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(date);
+  const today = vietnamDate(new Date());
+  const yesterday = vietnamDate(new Date(Date.now() - 86400000));
   let updated;
   await profileRef.transaction((current) => {
     current = current || { uid, role: "member", stats: { streak: 0, totalScore: 0, totalCorrect: 0, totalAnswered: 0, lastStudyDate: "" } };
     const stats = current.stats || {};
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
     let streak = Number(stats.streak) || 0;
     if (stats.lastStudyDate !== today) streak = stats.lastStudyDate === yesterday ? streak + 1 : 1;
     const gained = Math.max(1, Math.round(scorePercent));
