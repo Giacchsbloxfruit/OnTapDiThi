@@ -267,7 +267,14 @@ function renderPracticeQuestion() {
       if (state.locked) return;
       const row = button.closest(".tf-row");
       row.querySelectorAll(".tf-choice").forEach(choice => choice.classList.toggle("selected", choice === button));
-      const chosen = Object.fromEntries($(".tf-row", $("#practiceStage")).filter(r => r.querySelector(".tf-choice.selected")).map(r => [r.querySelector(".tf-choice.selected").dataset.statement, r.querySelector(".tf-choice.selected").dataset.value === "true"]));
+      const chosen = Object.fromEntries(
+        $(".tf-row", $("#practiceStage"))
+          .filter(r => r.querySelector(".tf-choice.selected"))
+          .map(r => {
+            const selected = r.querySelector(".tf-choice.selected");
+            return [selected.dataset.statement, selected.dataset.value === "true"];
+          })
+      );
       if (Object.keys(chosen).length === q.statements.length) answerPractice(chosen);
     }));
   } else {
