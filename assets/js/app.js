@@ -263,12 +263,12 @@ function renderPracticeQuestion() {
     <div id="practiceFeedback"></div>
     <div class="question-footer"><span class="subtle-text">Đã trả lời đúng: ${state.correct}</span><button class="btn btn-primary" id="nextPractice" disabled>${state.index === state.pool.length - 1 ? "Hoàn thành" : "Câu tiếp theo"} →</button></div>`;
   if (isTrueFalse) {
-    $(".tf-choice", $("#practiceStage")).forEach(button => button.addEventListener("click", () => {
+    $$(".tf-choice", $("#practiceStage")).forEach(button => button.addEventListener("click", () => {
       if (state.locked) return;
       const row = button.closest(".tf-row");
       row.querySelectorAll(".tf-choice").forEach(choice => choice.classList.toggle("selected", choice === button));
       const chosen = Object.fromEntries(
-        $(".tf-row", $("#practiceStage"))
+        $$(".tf-row", $("#practiceStage"))
           .filter(r => r.querySelector(".tf-choice.selected"))
           .map(r => {
             const selected = r.querySelector(".tf-choice.selected");
@@ -278,7 +278,7 @@ function renderPracticeQuestion() {
       if (Object.keys(chosen).length === q.statements.length) answerPractice(chosen);
     }));
   } else {
-    $(".answer-option", $("#practiceStage")).forEach(button => button.addEventListener("click", () => answerPractice(button.dataset.answer)));
+    $$(".answer-option", $("#practiceStage")).forEach(button => button.addEventListener("click", () => answerPractice(button.dataset.answer)));
   }
   $("#nextPractice").addEventListener("click", () => { state.index++; state.locked = false; renderPracticeQuestion(); });
 }
@@ -313,7 +313,7 @@ async function answerPractice(answer) {
       const correct = Object.keys(key.correctAnswer).every(k => answer[k] === key.correctAnswer[k]);
       activePractice.answered++;
       if (correct) activePractice.correct++;
-      $(".tf-row", $("#practiceStage")).forEach(row => {
+      $$(".tf-row", $("#practiceStage")).forEach(row => {
         const k = row.querySelector(".tf-choice").dataset.statement;
         row.querySelectorAll(".tf-choice").forEach(btn => {
           btn.disabled = true;
