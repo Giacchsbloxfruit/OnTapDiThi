@@ -433,7 +433,7 @@ async function saveQuestionRecord(question) {
   }
   if (!isAdmin) throw new Error("Bạn không có quyền quản trị.");
   const { ref, set } = firebaseSdk;
-  const publicData = { subject: question.subject, subjectName: question.subjectName, grade: question.grade, topic: question.topic, type: question.type, question: question.question, options: question.options, ...(question.importBatchId ? { importBatchId: question.importBatchId, importFileName: question.importFileName, importedAt: question.importedAt } : {}), updatedAt: Date.now() };
+  const publicData = { subject: question.subject, subjectName: question.subjectName, grade: question.grade, topic: question.topic, type: question.type, question: question.question, options: question.options, ...(question.type === "true_false" ? { statements: (question.statements || []).map(item => ({ text: item.text })) } : {}), ...(question.importBatchId ? { importBatchId: question.importBatchId, importFileName: question.importFileName, importedAt: question.importedAt } : {}), updatedAt: Date.now() };
   const keyData = { correctAnswer: question.correctAnswer, explanation: question.explanation || "" };
   await Promise.all([
     set(ref(database, `questionsPublic/${question.id}`), publicData),
