@@ -1,9 +1,13 @@
 import { initLessons } from "./lessons.js?v=2";
 
-import {
-  firebaseReady, authService, database, functionsService, firebaseSdk,
-  localDemoQuestions, localDemoExams
-} from "./firebase.js";
+// Firebase is loaded after UI events are bound so a slow CDN cannot freeze navigation.
+let firebaseReady = false;
+let authService = null;
+let database = null;
+let functionsService = null;
+let firebaseSdk = null;
+let localDemoQuestions = [];
+let localDemoExams = [];
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -1009,8 +1013,24 @@ function wireEvents() {
 
 async function init() {
   $("#year").textContent = new Date().getFullYear();
-  // Bind navigation and controls before remote data loading so the UI never becomes inert.
+
+  // Bind UI immediately. Firebase CDN must never block basic navigation.
   wireEvents();
+
+  try {
+    const firebaseModule = await import("./firebase.js");
+    firebaseReady = firebaseModule.firebaseReady;
+    authService = firebaseModule.authService;
+    database = firebaseModule.database;
+    functionsService = firebaseModule.functionsService;
+    firebaseSdk = firebaseModule.firebaseSdk;
+    localDemoQuestions = firebaseModule.localDemoQuestions;
+    localDemoExams = firebaseModule.localDemoExams;
+  } catch (error) {
+    console.error("Firebase module could not be loaded:", error);
+    firebaseReady = false;
+  }
+
   await loadData();
   updateSubjectSelects();
   renderSubjectCards();
