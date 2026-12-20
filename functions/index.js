@@ -91,8 +91,8 @@ exports.submitExam = onCall({ region: "asia-southeast1", enforceAppCheck: false 
  */
 exports.checkPracticeAnswer = onCall({ region: "asia-southeast1", enforceAppCheck: false }, async (request) => {
   const questionId = typeof request.data?.questionId === "string" ? request.data.questionId : "";
-  const answer = typeof request.data?.answer === "string" ? request.data.answer : "";
-  if (!questionId || questionId.length > 160 || !["A", "B", "C", "D"].includes(answer)) {
+  const answer = request.data?.answer;
+  if (!questionId || questionId.length > 160) {
     throw new HttpsError("invalid-argument", "Câu trả lời không hợp lệ.");
   }
   const [questionSnapshot, keySnapshot] = await Promise.all([
@@ -102,7 +102,20 @@ exports.checkPracticeAnswer = onCall({ region: "asia-southeast1", enforceAppChec
   if (!questionSnapshot.exists() || !keySnapshot.exists()) {
     throw new HttpsError("not-found", "Không tìm thấy câu hỏi hoặc đáp án.");
   }
+  const question = questionSnapshot.val();
   const key = keySnapshot.val();
+  if (question.type === "true_false") {
+    if (!answer || typeof answer !== "object" || Array.isArray(answer) || !key.correctAnswer || typeof key.correctAnswer !== "object") {
+      throw new HttpsError("invalid-argument", "Câu trả lời đúng/sai không hợp lệ.");
+    }
+    const expected = key.correctAnswer;
+    const keys = Object.keys(expected);
+    const isCorrect = keys.length > 0 && keys.every((k) => typeof answer[k] === "boolean" && answer[k] === expected[k]);
+    return { isCorrect, correctAnswer: expected, explanation: String(key.explanation || "") };
+  }
+  if (typeof answer !== "string" || !["A", "B", "C", "D"].includes(answer)) {
+    throw new HttpsError("invalid-argument", "Câu trả lời trắc nghiệm không hợp lệ.");
+  }
   return {
     isCorrect: answer === key.correctAnswer,
     correctAnswer: key.correctAnswer,
