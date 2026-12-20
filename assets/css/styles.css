@@ -149,3 +149,22 @@ body[data-device-mode="computer"] .mobile-menu { display:none; }
 .feedback-box.good strong { color: #72f2bd; }
 .feedback-box.bad strong { color: #ff91a3; }
 
+
+
+/* Bài học */
+.lesson-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:16px}
+.lesson-filters>div{min-width:0}.lesson-layout{display:grid;grid-template-columns:minmax(240px,.72fr) minmax(0,1.8fr);gap:16px;align-items:start}
+.lesson-sidebar{position:sticky;top:82px;max-height:calc(100vh - 105px);overflow:auto}
+.lesson-list{display:grid;gap:7px}.lesson-chapter{margin:12px 0 4px;color:var(--muted);font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.lesson-item{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.02);color:var(--text);text-align:left;font:inherit;font-size:11px;line-height:1.5;cursor:pointer}
+.lesson-item:hover,.lesson-item.active{border-color:rgba(121,153,255,.55);background:rgba(115,148,255,.1)}
+.lesson-item.active{color:#cbd8ff}.lesson-reader{min-height:500px;padding:clamp(18px,3vw,30px)}
+.lesson-reader h2{font-size:clamp(20px,2.5vw,27px);margin:8px 0 12px}.lesson-reader h3{font-size:15px;margin:24px 0 9px;color:var(--text)}
+.lesson-reader p,.lesson-reader li{color:var(--muted);font-size:12px;line-height:1.85}.lesson-reader ul{padding-left:20px}
+.lesson-meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}.lesson-tag{padding:5px 9px;border:1px solid var(--line);border-radius:20px;color:var(--muted);font-size:9px}
+.lesson-callout{margin:14px 0;padding:14px 16px;border-left:3px solid #7897ff;border-radius:8px;background:rgba(112,143,255,.09)}
+.lesson-callout strong{display:block;color:#c8d5ff;font-size:11px;margin-bottom:5px}.lesson-callout p{margin:0}
+.lesson-equation{padding:12px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.035);font-weight:800;color:var(--text);text-align:center;margin:12px 0}
+.lesson-empty{padding:20px;text-align:center;color:var(--muted);font-size:11px;line-height:1.7}
+@media(max-width:900px){.lesson-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.lesson-layout{grid-template-columns:1fr}.lesson-sidebar{position:static;max-height:340px}}
+@media(max-width:480px){.lesson-filters{grid-template-columns:1fr}.lesson-reader{min-height:350px}}
