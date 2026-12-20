@@ -1,4 +1,4 @@
-import { initLessons } from "./lessons.js";
+import { initLessons } from "./lessons.js?v=2";
 
 import {
   firebaseReady, authService, database, functionsService, firebaseSdk,
@@ -1009,13 +1009,14 @@ function wireEvents() {
 
 async function init() {
   $("#year").textContent = new Date().getFullYear();
+  // Bind navigation and controls before remote data loading so the UI never becomes inert.
+  wireEvents();
   await loadData();
   updateSubjectSelects();
   renderSubjectCards();
   renderExams();
   renderStats();
   renderAdminQuestions();
-  wireEvents();
   renderImportBatches();
   resetQuestionForm();
   if (firebaseReady) {
