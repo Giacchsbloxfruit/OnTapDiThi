@@ -538,7 +538,7 @@ function resetQuestionForm() {
   $("#qSubject").value = "cong-nghe";
   $("#qCorrect").value = "A";
 }
-async async function editQuestion(id) {
+async function editQuestion(id) {
   if (!firebaseReady || !currentUser || !isAdmin) return;
   const q = questions.find(item => item.id === id);
   if (!q) return;
