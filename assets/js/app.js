@@ -292,12 +292,11 @@ async function answerPractice(answer) {
   try {
     let key;
     if (firebaseReady) {
-      // Always ask the server for the current key. This works for signed-in users
-      // and guests, and prevents stale answer keys cached in the question list.
-      if (!functionsService) throw new Error("Chức năng chấm câu hỏi chưa được cấu hình.");
-      const callable = firebaseSdk.httpsCallable(functionsService, "checkPracticeAnswer");
-      const response = await callable({ questionId: q.id, answer });
-      key = response.data || {};
+      // Read the latest answer key directly from Realtime Database.
+      // Public read is intentionally enabled by database.rules.json per owner request.
+      const keySnapshot = await firebaseSdk.get(firebaseSdk.ref(database, `questionKeys/${q.id}`));
+      if (!keySnapshot.exists()) throw new Error("Câu hỏi chưa có đáp án trong Firebase.");
+      key = keySnapshot.val() || {};
     } else {
       key = { correctAnswer: q.correctAnswer, explanation: q.explanation || "" };
     }
@@ -539,7 +538,7 @@ function resetQuestionForm() {
   $("#qSubject").value = "cong-nghe";
   $("#qCorrect").value = "A";
 }
-async function editQuestion(id) {
+async async function editQuestion(id) {
   if (!firebaseReady || !currentUser || !isAdmin) return;
   const q = questions.find(item => item.id === id);
   if (!q) return;
