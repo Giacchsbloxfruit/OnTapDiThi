@@ -30,7 +30,7 @@
         intro.classList.add("welcome-intro-out");
         window.setTimeout(() => intro.remove(), 650);
       };
-      window.setTimeout(dismiss, 8200);
+      window.setTimeout(dismiss, 3000);
       window.addEventListener("keydown", event => {
         if (event.key === "Escape") dismiss();
       }, { once: true });
