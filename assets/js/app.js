@@ -291,14 +291,9 @@ async function answerPractice(answer) {
   $("#practiceFeedback").innerHTML = '<div class="feedback-box">Đang kiểm tra đáp án...</div>';
   try {
     let key;
-    if (q.correctAnswer) {
-      key = { correctAnswer: q.correctAnswer, explanation: q.explanation || "" };
-    } else if (firebaseReady && isAdmin) {
-      // Admins are allowed to read questionKeys directly. This avoids relying
-      // on a possibly missing/not-deployed callable function for practice grading.
-      const keySnapshot = await firebaseSdk.get(firebaseSdk.ref(database, `questionKeys/${q.id}`));
-      key = keySnapshot.exists() ? keySnapshot.val() : {};
-    } else if (firebaseReady) {
+    if (firebaseReady) {
+      // Always ask the server for the current key. This works for signed-in users
+      // and guests, and prevents stale answer keys cached in the question list.
       if (!functionsService) throw new Error("Chức năng chấm câu hỏi chưa được cấu hình.");
       const callable = firebaseSdk.httpsCallable(functionsService, "checkPracticeAnswer");
       const response = await callable({ questionId: q.id, answer });
@@ -444,13 +439,14 @@ async function saveQuestionRecord(question) {
     return;
   }
   if (!isAdmin) throw new Error("Bạn không có quyền quản trị.");
-  const { ref, set } = firebaseSdk;
-  const publicData = { subject: question.subject, subjectName: question.subjectName, grade: question.grade, topic: question.topic, type: question.type, question: question.question, options: question.options, ...(question.type === "true_false" ? { statements: (question.statements || []).map(item => ({ text: item.text })) } : {}), ...(question.importBatchId ? { importBatchId: question.importBatchId, importFileName: question.importFileName, importedAt: question.importedAt } : {}), updatedAt: Date.now() };
-  const keyData = { correctAnswer: question.correctAnswer, explanation: question.explanation || "" };
-  await Promise.all([
-    set(ref(database, `questionsPublic/${question.id}`), publicData),
-    set(ref(database, `questionKeys/${question.id}`), keyData)
-  ]);
+  const { ref, update } = firebaseSdk;
+  const publicData = { subject: question.subject, subjectName: question.subjectName, grade: question.grade, topic: question.topic, type: question.type || "mcq", question: question.question, options: question.options || {}, ...(question.type === "true_false" ? { statements: (question.statements || []).map(item => ({ text: item.text })) } : {}), ...(question.importBatchId ? { importBatchId: question.importBatchId, importFileName: question.importFileName, importedAt: question.importedAt } : {}), updatedAt: Date.now() };
+  const keyData = { correctAnswer: question.correctAnswer, explanation: question.explanation || "", updatedAt: Date.now() };
+  // One atomic multi-location update keeps the public question and private answer key in sync.
+  await update(ref(database), {
+    [`questionsPublic/${question.id}`]: publicData,
+    [`questionKeys/${question.id}`]: keyData
+  });
   const index = questions.findIndex(q => q.id === question.id);
   if (index >= 0) questions[index] = question; else questions.unshift(question);
 }
@@ -543,19 +539,27 @@ function resetQuestionForm() {
   $("#qSubject").value = "cong-nghe";
   $("#qCorrect").value = "A";
 }
-function editQuestion(id) {
+async function editQuestion(id) {
   if (!firebaseReady || !currentUser || !isAdmin) return;
   const q = questions.find(item => item.id === id);
   if (!q) return;
-  $("#editQuestionId").value = id;
-  $("#questionFormTitle").textContent = "Chỉnh sửa câu hỏi";
-  $("#qSubject").value = q.subject || "cong-nghe";
-  $("#qTopic").value = q.topic || "";
-  $("#qText").value = q.question || "";
-  for (const letter of letters) $(`#opt${letter}`).value = q.options?.[letter] || "";
-  $("#qCorrect").value = q.correctAnswer || "A";
-  $("#qExplanation").value = q.explanation || "";
-  $("#questionForm").scrollIntoView({ behavior: "smooth", block: "start" });
+  try {
+    // Answer keys are intentionally private, so fetch the current key for the admin edit form.
+    const keySnapshot = await firebaseSdk.get(firebaseSdk.ref(database, `questionKeys/${id}`));
+    const key = keySnapshot.exists() ? keySnapshot.val() : {};
+    $("#editQuestionId").value = id;
+    $("#questionFormTitle").textContent = "Chỉnh sửa câu hỏi";
+    $("#qSubject").value = q.subject || "cong-nghe";
+    $("#qTopic").value = q.topic || "";
+    $("#qText").value = q.question || "";
+    for (const letter of letters) $(`#opt${letter}`).value = q.options?.[letter] || "";
+    $("#qCorrect").value = key.correctAnswer || "A";
+    $("#qExplanation").value = key.explanation || "";
+    $("#questionForm").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (error) {
+    console.error("Could not load private question key:", error);
+    toast("Không tải được đáp án hiện tại. Chưa mở biểu mẫu chỉnh sửa để tránh ghi đè nhầm.", "error");
+  }
 }
 async function handleQuestionSubmit(event) {
   event.preventDefault();
