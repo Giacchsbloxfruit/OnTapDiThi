@@ -337,10 +337,15 @@ async function answerPractice(answer) {
     $("#nextPractice").disabled = false;
   } catch (error) {
     console.error("Practice grading failed:", error);
-    activePractice.locked = false;
+    if (activePractice) activePractice.locked = false;
     answerButtons.forEach(button => { button.disabled = false; });
-    $("#practiceFeedback").innerHTML = "";
-    toast(error.message || "Không thể kiểm tra đáp án. Hãy thử lại.", "error");
+    $(".tf-choice", $("#practiceStage")).forEach(button => { button.disabled = false; });
+    const code = String(error?.code || "");
+    const message = ["functions/not-found", "functions/unavailable"].includes(code)
+      ? "Máy chủ chấm đáp án chưa hoạt động. Cần triển khai Cloud Function checkPracticeAnswer để thành viên xem kết quả."
+      : error?.message || "Không thể kiểm tra đáp án. Hãy thử lại.";
+    $("#practiceFeedback").innerHTML = `<div class="feedback-box bad"><strong>Chưa thể chấm câu trả lời</strong><p>${escapeHtml(message)}</p></div>`;
+    toast(message, "error");
   }
 }
 async function finishPractice() {
