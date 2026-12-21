@@ -4,9 +4,17 @@ const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { logger } = require("firebase-functions");
 const crypto = require("node:crypto");
 
-const databaseURL = process.env.FIREBASE_DATABASE_URL;
+// Firebase Functions supplies FIREBASE_CONFIG at runtime. Prefer an explicit
+// FIREBASE_DATABASE_URL override, then fall back to the managed project config.
+let runtimeFirebaseConfig = {};
+try {
+  runtimeFirebaseConfig = JSON.parse(process.env.FIREBASE_CONFIG || "{}");
+} catch (error) {
+  logger.error("Could not parse FIREBASE_CONFIG.", error);
+}
+const databaseURL = process.env.FIREBASE_DATABASE_URL || runtimeFirebaseConfig.databaseURL;
 if (!databaseURL) {
-  logger.warn("FIREBASE_DATABASE_URL is not configured. Create functions/.env.<project-id> before deploying.");
+  logger.error("Realtime Database URL is missing. Set FIREBASE_DATABASE_URL or deploy with a valid Firebase project config.");
 }
 const app = initializeApp(databaseURL ? { databaseURL } : undefined);
 const db = getDatabase(app);
